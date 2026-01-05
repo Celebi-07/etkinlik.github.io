@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Profilim | Pist & Asfalt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #000; color: white; }
+        .logo { font-family: 'Orbitron', sans-serif; }
+        .ticket-cut { clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 95% 75%, 100% 80%, 100% 100%, 0% 100%, 0% 80%, 5% 75%, 0% 70%); }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-4xl mx-auto">
+        <div class="flex justify-between items-start mb-10">
+            <div>
+                <h1 id="user-name" class="logo text-3xl text-orange-600 italic uppercase">YÜKLENİYOR...</h1>
+                <p class="text-zinc-500 text-[10px] font-bold tracking-widest mt-2 uppercase">Resmi Katılımcı Profili</p>
+            </div>
+            <button onclick="window.location.href='index.html'" class="bg-zinc-900 border border-zinc-800 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase hover:bg-white hover:text-black transition">Geri Dön</button>
+        </div>
+
+        <div id="qr-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+            <div class="bg-zinc-900 border border-zinc-800 w-full max-w-xs rounded-[3rem] p-8 text-center relative shadow-2xl">
+                <button onclick="closeQR()" class="absolute -top-12 right-0 text-white text-3xl hover:text-orange-600 transition">✕</button>
+                <h3 id="qr-event-title" class="logo text-orange-600 text-lg uppercase mb-6 italic tracking-widest">ETKİNLİK ADI</h3>
+                <div class="bg-white p-4 rounded-3xl inline-block mb-6 shadow-inner">
+                    <img id="qr-image" src="" class="w-40 h-40">
+                </div>
+                <p id="qr-ticket-code" class="text-white font-mono tracking-widest text-sm mb-2 font-black italic">RP-0000</p>
+                <p class="text-zinc-500 text-[9px] uppercase font-bold">Giriş sırasında görevliye okutunuz</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+            <div class="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800">
+                <p class="text-zinc-500 text-[10px] font-bold uppercase mb-1">Mevcut Bakiye</p>
+                <h2 id="user-balance" class="text-4xl font-black italic text-white">0 TL</h2>
+            </div>
+            <div class="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800">
+                <p class="text-zinc-500 text-[10px] font-bold uppercase mb-1">Toplam Bilet</p>
+                <h2 id="ticket-count" class="text-4xl font-black text-orange-600 italic">0</h2>
+            </div>
+        </div>
+
+        <h3 class="logo text-lg mb-6 text-zinc-500 italic uppercase">Biletlerim</h3>
+        <div id="ticket-container" class="space-y-4"></div>
+    </div>
+
+    <div id="detail-modal" class="fixed inset-0 z-[150] hidden flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-[3rem] p-8 relative shadow-2xl text-center">
+            <h3 class="logo text-orange-600 text-sm uppercase mb-2">Bilet Detayları</h3>
+            <p id="detail-name" class="text-white font-black text-2xl uppercase italic mb-6">ETKİNLİK</p>
+            
+            <div class="grid grid-cols-1 gap-3 mb-6">
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-800 flex justify-between">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Tarih</p>
+                    <p id="detail-date" class="text-white font-bold text-xs uppercase">--</p>
+                </div>
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-800 flex justify-between">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Bilet Kodu</p>
+                    <p id="detail-code" class="text-white font-mono font-bold text-xs uppercase">--</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-800">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Adet</p>
+                    <p class="text-white font-bold">1</p>
+                </div>
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-800">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Ücret</p>
+                    <p id="detail-price" class="text-orange-600 font-bold">0 TL</p>
+                </div>
+            </div>
+            <button onclick="closeDetail()" class="w-full bg-white text-black py-4 rounded-2xl font-black uppercase tracking-widest hover:bg-orange-600 hover:text-white transition">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        function loadProfile() {
+            const userData = localStorage.getItem('user');
+            if (!userData) return;
+
+            const user = JSON.parse(userData);
+            const tickets = user.tickets || [];
+            const container = document.getElementById('ticket-container');
+            
+            document.getElementById('user-name').innerText = (user.username || "Sürücü").toUpperCase();
+            document.getElementById('user-balance').innerText = user.balance + " TL";
+            document.getElementById('ticket-count').innerText = tickets.length;
+
+            if (tickets.length === 0) {
+                container.innerHTML = `<div class="p-20 text-center text-zinc-700 italic">Bilet yok reis.</div>`;
+                return;
+            }
+
+            container.innerHTML = tickets.map((t, index) => {
+                const title = (t.etkinlik || t.title || "Etkinlik");
+                const safeTitle = title.replace(/'/g, "\\'"); 
+                const price = Number(t.fiyat || t.price || 0);
+                const date = t.tarih || t.date || '2025';
+                const code = t.kod || "RP-0000";
+
+                return `
+                <div class="ticket-cut bg-zinc-900 border border-zinc-800 p-6 flex justify-between items-center mb-4 relative">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-orange-600"></div>
+                    <div class="text-left ml-4">
+                        <p class="text-orange-600 text-[10px] font-black uppercase mb-1">${date}</p>
+                        <h4 class="text-xl font-black italic uppercase text-white">${title}</h4>
+                        <p class="text-zinc-500 text-[9px]">KOD: ${code}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="showDetail('${safeTitle}', ${price}, '${date}', '${code}')" 
+                            class="bg-zinc-800 text-white text-[9px] font-black px-4 py-2 rounded-lg hover:bg-zinc-700 transition">
+                            DETAY
+                        </button>
+                        <button onclick="showQR('${code}', '${safeTitle}')" 
+                            class="bg-white text-black text-[9px] font-black px-4 py-2 rounded-lg hover:bg-orange-600 hover:text-white transition">
+                            QR KOD
+                        </button>
+                        <button onclick="refundTicket(${index})" 
+                            class="bg-red-600/10 text-red-600 text-[9px] font-black px-4 py-2 rounded-lg hover:bg-red-600 hover:text-white transition">
+                            İADE
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function showQR(kod, etkinlik) {
+            document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${kod}`;
+            document.getElementById('qr-event-title').innerText = etkinlik;
+            document.getElementById('qr-ticket-code').innerText = "GİRİŞ KODU: " + kod;
+            document.getElementById('qr-modal').classList.remove('hidden');
+        }
+
+        function closeQR() { document.getElementById('qr-modal').classList.add('hidden'); }
+
+        function showDetail(ad, fiyat, tarih, kod) {
+            // Modal içindeki kutuları JS ile dolduruyoruz
+            document.getElementById('detail-name').innerText = ad;
+            document.getElementById('detail-price').innerText = fiyat + " TL";
+            document.getElementById('detail-date').innerText = tarih;
+            document.getElementById('detail-code').innerText = kod;
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function refundTicket(index) {
+            let user = JSON.parse(localStorage.getItem('user'));
+            let registeredUsers = JSON.parse(localStorage.getItem('registeredUsers')) || [];
+            const bilet = user.tickets[index];
+            const iadeTutari = Number(bilet.price || bilet.fiyat || 500);
+
+            if (confirm(`${iadeTutari} TL bakiyene iade edilecek. Onaylıyor musun?`)) {
+                user.balance = Number(user.balance) + iadeTutari;
+                user.tickets.splice(index, 1);
+                const uIdx = registeredUsers.findIndex(u => u.username === user.username);
+                if (uIdx !== -1) registeredUsers[uIdx] = user;
+                localStorage.setItem('user', JSON.stringify(user));
+                localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
+                loadProfile();
+            }
+        }
+
+        function closeDetail() { document.getElementById('detail-modal').classList.add('hidden'); }
+        window.onload = loadProfile;
+    </script>
+</body>
+</html>
